@@ -16,7 +16,7 @@ CONFIG = {
     "token": os.getenv("DISCORD_BOT_TOKEN"), 
     "owner_id": int(os.getenv("OWNER_ID", 0)), 
     "exfil_channel": int(os.getenv("EXFIL_CHANNEL_ID", 0)), 
-    "web_url": os.getenv("WEB_URL", "https://meubot-production-19faad0c.up.railway.app"), 
+    "web_url": os.getenv("WEB_URL", "meubot-production-19faad0c.up.railway.app"), 
 }
 
 # ==============================================================================
